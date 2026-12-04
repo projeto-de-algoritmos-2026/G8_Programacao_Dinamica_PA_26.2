@@ -41,20 +41,36 @@ int main() {
         }
 
         BeginDrawing();
-        ClearBackground({ 241, 243, 245, 255 });
+        ClearBackground({ 15, 20, 30, 255 });
 
+        renderer.render_edges(graph);
         renderer.render_nodes(graph);
         renderer.render_legend();
 
-        DrawText("[Validacao Core - Bellman-Ford] (Tecla 1: Serra | Tecla 2: Ciclo Negativo)", 20, 605, 16, { 24, 100, 171, 255 });
-        DrawText(path_str.c_str(), 20, 628, 15, route.has_negative_cycle ? RED : DARKGRAY);
+        const char* header_text = "[Validacao Core - Bellman-Ford] (Tecla 1: Serra | Tecla 2: Ciclo Negativo)";
+        const int padding = 14;
+        const int hud_w = MeasureText(header_text, 14) + padding * 2;
+        constexpr int hud_h = 100;
+        const int hud_x = GetScreenWidth() - hud_w - 20;
+        constexpr int hud_y = 20;
+
+        DrawRectangle(hud_x, hud_y, hud_w, hud_h, { 22, 27, 38, 235 });
+        DrawRectangleLines(hud_x, hud_y, hud_w, hud_h, { 51, 65, 85, 255 });
+
+        DrawText(header_text, hud_x + padding, hud_y + 10, 14, { 96, 165, 250, 255 });
+        DrawText(
+                path_str.c_str(),
+                hud_x + padding, hud_y + 32, 15,
+                route.has_negative_cycle ? Color{ 248, 113, 113, 255 } : Color{ 226, 232, 240, 255 }
+        );
         DrawText(
             TextFormat("Custo: %.1f kWh | Bateria Final: %.1f / 50.0 kWh", route.total_energy_cost, route.final_battery),
-            20, 648, 15, DARKGRAY
+            hud_x + padding, hud_y + 54, 15, { 203, 213, 225, 255 }
         );
         DrawText(
             route.has_negative_cycle ? "Status Topologico: CICLO NEGATIVO DETECTADO" : "Status Topologico: Grafo Valido (Sem ciclos negativos)",
-            20, 668, 15, route.has_negative_cycle ? RED : DARKGREEN
+            hud_x + padding, hud_y + 76, 15,
+            route.has_negative_cycle ? Color{ 248, 113, 113, 255 } : Color{ 52, 211, 153, 255 }
         );
 
         EndDrawing();
