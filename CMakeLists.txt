@@ -18,6 +18,7 @@ add_executable(${PROJECT_NAME}
         src/main.cpp
         src/core/graph.cpp
         src/ui/map_renderer.cpp
+        src/core/bellman_ford.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE include)
