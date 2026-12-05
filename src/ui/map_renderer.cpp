@@ -5,18 +5,52 @@
 
 namespace ev_router::ui {
 
-    void MapRenderer::render_edges(const core::Graph& graph) const {
+    int MapRenderer::get_node_at_position(const core::Graph& graph, Vector2 mouse_pos) const {
+        for (const auto& node : graph.nodes) {
+            if (CheckCollisionPointCircle(mouse_pos, { node.x, node.y }, NODE_RADIUS + BORDER_THICKNESS)) {
+                return node.id;
+            }
+        }
+        return -1;
+    }
+
+    bool MapRenderer::is_edge_in_path(int from, int to, const std::vector<int>& path) const {
+        if (path.size() < 2) {
+            return false;
+        }
+        for (size_t i = 0; i + 1 < path.size(); ++i) {
+            if (path[i] == from && path[i + 1] == to) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void MapRenderer::render_edges(const core::Graph& graph, const std::vector<int>& highlighted_path) const {
         for (const auto& edge : graph.edges) {
+            if (is_edge_in_path(edge.from, edge.to, highlighted_path)) {
+                continue;
+            }
             const core::Node* from_node = find_node_by_id(graph, edge.from);
             const core::Node* to_node = find_node_by_id(graph, edge.to);
+            if (from_node && to_node && from_node->id != to_node->id) {
+                draw_single_edge(*from_node, *to_node, edge.energy_cost, false);
+            }
+        }
 
-            if (from_node != nullptr && to_node != nullptr && from_node->id != to_node->id) {
-                draw_single_edge(*from_node, *to_node, edge.energy_cost);
+        for (const auto& edge : graph.edges) {
+            if (!is_edge_in_path(edge.from, edge.to, highlighted_path)) {
+                continue;
+            }
+            const core::Node* from_node = find_node_by_id(graph, edge.from);
+            const core::Node* to_node = find_node_by_id(graph, edge.to);
+            if (from_node && to_node && from_node->id != to_node->id) {
+                draw_single_edge(*from_node, *to_node, edge.energy_cost, true);
             }
         }
     }
 
-    void MapRenderer::draw_single_edge(const core::Node& from_node, const core::Node& to_node, float energy_cost) const {
+    void MapRenderer::draw_single_edge(const core::Node& from_node, const core::Node& to_node, float energy_cost, bool is_highlighted) const {
         const Vector2 p1 = { from_node.x, from_node.y };
         const Vector2 p2 = { to_node.x, to_node.y };
 
@@ -30,7 +64,6 @@ namespace ev_router::ui {
 
         const Vector2 dir = { dx / length, dy / length };
         const Vector2 perp = { -dir.y, dir.x };
-
         const Vector2 offset = { perp.x * EDGE_LATERAL_OFFSET, perp.y * EDGE_LATERAL_OFFSET };
 
         const float total_radius = NODE_RADIUS + BORDER_THICKNESS;
@@ -43,7 +76,13 @@ namespace ev_router::ui {
             p2.y - dir.y * (total_radius + 2.0f) + offset.y
         };
 
-        const Color edge_color = get_edge_color(energy_cost);
+        const Color edge_color = is_highlighted ? GOLD : get_edge_color(energy_cost);
+        const float thickness = is_highlighted ? HIGHLIGHT_EDGE_THICKNESS : EDGE_THICKNESS;
+        const float arrow_len = is_highlighted ? HIGHLIGHT_ARROW_LENGTH : ARROW_LENGTH;
+
+        if (is_highlighted) {
+            DrawLineEx(start, end, thickness + 3.0f, Fade(GOLD, 0.25f));
+        }
 
         DrawLineEx(start, end, EDGE_THICKNESS, edge_color);
 
@@ -51,12 +90,12 @@ namespace ev_router::ui {
         const float spread = ARROW_ANGLE_DEG * DEG2RAD;
 
         const Vector2 arrow_left = {
-            end.x - ARROW_LENGTH * std::cos(base_angle - spread),
-            end.y - ARROW_LENGTH * std::sin(base_angle - spread)
+            end.x - arrow_len * std::cos(base_angle - spread),
+            end.y - arrow_len * std::sin(base_angle - spread)
         };
         const Vector2 arrow_right = {
-            end.x - ARROW_LENGTH * std::cos(base_angle + spread),
-            end.y - ARROW_LENGTH * std::sin(base_angle + spread)
+            end.x - arrow_len * std::cos(base_angle + spread),
+            end.y - arrow_len * std::sin(base_angle + spread)
         };
 
         DrawTriangle(end, arrow_left, arrow_right, edge_color);
@@ -76,9 +115,9 @@ namespace ev_router::ui {
         const int label_x = static_cast<int>(mid.x - text_width * 0.5f);
         const int label_y = static_cast<int>(mid.y - EDGE_FONT_SIZE * 0.5f);
 
-        const Color pill_bg = { 20, 25, 35, 225 };
+        const Color pill_bg = { 20, 25, 35, 235 };
         DrawRectangle(label_x - 5, label_y - 2, text_width + 10, EDGE_FONT_SIZE + 4, pill_bg);
-        DrawRectangleLines(label_x - 5, label_y - 2, text_width + 10, EDGE_FONT_SIZE + 4, Fade(edge_color, 0.7f));
+        DrawRectangleLines(label_x - 5, label_y - 2, text_width + 10, EDGE_FONT_SIZE + 4, Fade(edge_color, is_highlighted ? 0.95f : 0.7f));
         DrawText(label_buf, label_x, label_y, EDGE_FONT_SIZE, edge_color);
     }
 
@@ -87,7 +126,7 @@ namespace ev_router::ui {
            return { 52, 211, 153, 255 };  // Verde esmeralda (destaque no escuro)
         }
         if (energy_cost <= 5.0f) {
-            return { 148, 163, 184, 255 }; // Cinza ardósia claro (visível e neutro)
+            return { 148, 163, 184, 255 }; // Cinza ardósia
         }
         return { 248, 113, 113, 255 };     // Vermelho coral (subida íngreme)
     }
@@ -101,17 +140,34 @@ namespace ev_router::ui {
         return nullptr;
     }
 
-    void MapRenderer::render_nodes(const core::Graph& graph) const {
+    void MapRenderer::render_nodes(const core::Graph& graph, int start_node_id, int end_node_id) const {
         for (const auto& node : graph.nodes) {
-            draw_single_node(node);
+            const bool is_start = (node.id == start_node_id);
+            const bool is_end = (node.id == end_node_id);
+            draw_single_node(node, is_start, is_end);
         }
     }
 
-    void MapRenderer::draw_single_node(const core::Node& node) const {
+    void MapRenderer::draw_single_node(const core::Node& node, bool is_start, bool is_end) const {
         const Vector2 center = { node.x, node.y };
 
-        DrawCircleV(center, NODE_RADIUS + BORDER_THICKNESS, node_border_color_);
-        DrawCircleV(center, NODE_RADIUS, node_fill_color_);
+        Color fill = node_fill_color_;
+        Color border = node_border_color_;
+
+        if (is_start) {
+            fill = start_fill_color_;
+            border = start_border_color_;
+        } else if (is_end) {
+            fill = end_fill_color_;
+            border = end_border_color_;
+        }
+
+        if (is_start || is_end) {
+            DrawCircleV(center, NODE_RADIUS + BORDER_THICKNESS + 4.0f, Fade(border, 0.30f));
+        }
+
+        DrawCircleV(center, NODE_RADIUS + BORDER_THICKNESS, border);
+        DrawCircleV(center, NODE_RADIUS, fill);
 
         const std::string id_str = std::to_string(node.id);
         const int id_width = MeasureText(id_str.c_str(), ID_FONT_SIZE);
@@ -134,38 +190,47 @@ namespace ev_router::ui {
     }
 
     void MapRenderer::render_legend() const {
-        constexpr int box_x = 20;
-        constexpr int box_y = 20;
-        constexpr int box_width = 380;
-        constexpr int box_height = 195;
+        constexpr int margin = 20;
+        constexpr int box_h = 74;
+        const int box_x = margin;
+        const int box_y = GetScreenHeight() - box_h - margin; 
+        const int box_w = GetScreenWidth() - margin * 2;      
         constexpr int padding = 14;
 
-        DrawRectangle(box_x, box_y, box_width, box_height, Fade({ 22, 27, 38, 235 }, 0.92f));
-        DrawRectangleLines(box_x, box_y, box_width, box_height, { 51, 65, 85, 255 });
+        DrawRectangle(box_x, box_y, box_w, box_h, { 22, 27, 38, 235 });
+        DrawRectangleLines(box_x, box_y, box_w, box_h, { 51, 65, 85, 255 });
 
-        DrawText("EV Router - Simulador de Rotas", box_x + padding, box_y + padding, 18, node_border_color_);
-        DrawText("Otimizacao energetica em terrenos", box_x + padding, box_y + padding + 26, 15, DARKGRAY);
-        DrawText("planos, subidas e descidas (regeneracao).", box_x + padding, box_y + padding + 44, 15, DARKGRAY);
+        DrawText("EV Router Planner - Bellman-Ford", box_x + padding, box_y + 12, 16, node_border_color_);
+        const char* controls = "Clique Esq: Origem  |  Clique Dir: Destino  |  Tecla [1]: Mapa Serra  |  Tecla [2]: Ciclo Negativo";
+        const int controls_w = MeasureText(controls, 14);
+        DrawText(controls, box_x + box_w - controls_w - padding, box_y + 13, 14, { 203, 213, 225, 255 });
 
-        const Vector2 sample_pos = {
-            static_cast<float>(box_x + padding + 8),
-            static_cast<float>(box_y + padding + 78)
-        };
-        DrawCircleV(sample_pos, 9.0f, node_border_color_);
-        DrawCircleV(sample_pos, 7.0f, node_fill_color_);
-        DrawText("Ponto / Cidade (ID + Nome)", box_x + padding + 24, box_y + padding + 71, 14, name_text_color_);
+        const int row2_y = box_y + 44;
+        int cur_x = box_x + padding;
 
-        DrawLineEx({ (float)box_x + padding, (float)box_y + padding + 105 },
-                   { (float)box_x + padding + 18, (float)box_y + padding + 105 }, 3.0f, GREEN);
-        DrawText("Descida regenerativa (< 0 kWh)", box_x + padding + 24, box_y + padding + 98, 14, name_text_color_);
+        DrawCircleV({ (float)cur_x + 7, (float)row2_y + 7 }, 8.0f, start_border_color_);
+        DrawCircleV({ (float)cur_x + 7, (float)row2_y + 7 }, 6.0f, start_fill_color_);
+        DrawText("Origem", cur_x + 20, row2_y, 14, name_text_color_);
+        cur_x += 95;
 
-        DrawLineEx({ (float)box_x + padding, (float)box_y + padding + 128 },
-                   { (float)box_x + padding + 18, (float)box_y + padding + 128 }, 3.0f, LIGHTGRAY);
-        DrawText("Trecho plano (0 a 5 kWh)", box_x + padding + 24, box_y + padding + 121, 14, name_text_color_);
+        DrawCircleV({ (float)cur_x + 7, (float)row2_y + 7 }, 8.0f, end_border_color_);
+        DrawCircleV({ (float)cur_x + 7, (float)row2_y + 7 }, 6.0f, end_fill_color_);
+        DrawText("Destino", cur_x + 20, row2_y, 14, name_text_color_);
+        cur_x += 100;
 
-        DrawLineEx({ (float)box_x + padding, (float)box_y + padding + 151 },
-                   { (float)box_x + padding + 18, (float)box_y + padding + 151 }, 3.0f, MAROON);
-        DrawText("Subida ingreme (> 5 kWh)", box_x + padding + 24, box_y + padding + 144, 14, name_text_color_);
+        DrawLineEx({ (float)cur_x, (float)row2_y + 7 }, { (float)cur_x + 18, (float)row2_y + 7 }, 4.0f, GOLD);
+        DrawText("Rota Otima", cur_x + 24, row2_y, 14, GOLD);
+        cur_x += 130;
+
+        DrawLineEx({ (float)cur_x, (float)row2_y + 7 }, { (float)cur_x + 18, (float)row2_y + 7 }, 3.0f, { 52, 211, 153, 255 });
+        DrawText("Regenerativa (< 0 kWh)", cur_x + 24, row2_y, 14, name_text_color_);
+        cur_x += 215;
+
+        DrawLineEx({ (float)cur_x, (float)row2_y + 7 }, { (float)cur_x + 18, (float)row2_y + 7 }, 3.0f, { 148, 163, 184, 255 });
+        DrawText("Plano (0 a 5 kWh)", cur_x + 24, row2_y, 14, name_text_color_);
+        cur_x += 185;
+
+        DrawLineEx({ (float)cur_x, (float)row2_y + 7 }, { (float)cur_x + 18, (float)row2_y + 7 }, 3.0f, { 248, 113, 113, 255 });
+        DrawText("Subida (> 5 kWh)", cur_x + 24, row2_y, 14, name_text_color_);
     }
-
 } // namespace ev_router::ui
