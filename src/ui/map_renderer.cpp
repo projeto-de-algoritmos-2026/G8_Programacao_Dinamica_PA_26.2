@@ -68,26 +68,31 @@ namespace ev_router::ui {
 
         const float total_radius = NODE_RADIUS + BORDER_THICKNESS;
         const Vector2 start = {
-            p1.x + dir.x * total_radius + offset.x,
-            p1.y + dir.y * total_radius + offset.y
+            p1.x + dir.x * (total_radius + 3.0f) + offset.x,
+            p1.y + dir.y * (total_radius + 3.0f) + offset.y
         };
         const Vector2 end = {
-            p2.x - dir.x * (total_radius + 2.0f) + offset.x,
-            p2.y - dir.y * (total_radius + 2.0f) + offset.y
+            p2.x - dir.x * (total_radius + 5.0f) + offset.x,
+            p2.y - dir.y * (total_radius + 5.0f) + offset.y
         };
 
         const Color edge_color = is_highlighted ? GOLD : get_edge_color(energy_cost);
         const float thickness = is_highlighted ? HIGHLIGHT_EDGE_THICKNESS : EDGE_THICKNESS;
-        const float arrow_len = is_highlighted ? HIGHLIGHT_ARROW_LENGTH : ARROW_LENGTH;
-
-        if (is_highlighted) {
-            DrawLineEx(start, end, thickness + 3.0f, Fade(GOLD, 0.25f));
-        }
-
-        DrawLineEx(start, end, EDGE_THICKNESS, edge_color);
+        const float arrow_len = is_highlighted ? HIGHLIGHT_ARROW_LENGTH + 2.0f : ARROW_LENGTH + 2.0f;
 
         const float base_angle = std::atan2(dir.y, dir.x);
         const float spread = ARROW_ANGLE_DEG * DEG2RAD;
+
+        const Vector2 line_end = {
+            end.x - dir.x * (arrow_len * 0.65f),
+            end.y - dir.y * (arrow_len * 0.65f)
+        };
+
+        if (is_highlighted) {
+            DrawLineEx(start, line_end, thickness + 3.0f, Fade(GOLD, 0.25f));
+        }
+
+        DrawLineEx(start, line_end, thickness, edge_color);
 
         const Vector2 arrow_left = {
             end.x - arrow_len * std::cos(base_angle - spread),
@@ -98,13 +103,28 @@ namespace ev_router::ui {
             end.y - arrow_len * std::sin(base_angle + spread)
         };
 
-        DrawTriangle(end, arrow_left, arrow_right, edge_color);
+        DrawTriangle(end, arrow_right, arrow_left, edge_color);
+
+        const Vector2 shaft_tip = {
+            start.x + (end.x - start.x) * 0.28f,
+            start.y + (end.y - start.y) * 0.28f
+        };
+        const float mid_arrow_len = arrow_len * 0.72f;
+        const Vector2 mid_left = {
+            shaft_tip.x - mid_arrow_len * std::cos(base_angle - spread),
+            shaft_tip.y - mid_arrow_len * std::sin(base_angle - spread)
+        };
+        const Vector2 mid_right = {
+            shaft_tip.x - mid_arrow_len * std::cos(base_angle + spread),
+            shaft_tip.y - mid_arrow_len * std::sin(base_angle + spread)
+        };
+        DrawTriangle(shaft_tip, mid_right, mid_left, edge_color);
 
         char label_buf[32];
         std::snprintf(label_buf, sizeof(label_buf), "%+.1f kWh", energy_cost);
 
-        const float along_factor = 0.56f;
-        const float lateral_label_offset = 14.0f;
+        const float along_factor = 0.58f;
+        const float lateral_label_offset = 15.0f;
 
         const Vector2 mid = {
             start.x + (end.x - start.x) * along_factor + perp.x * lateral_label_offset,
@@ -223,7 +243,7 @@ namespace ev_router::ui {
         cur_x += 130;
 
         DrawLineEx({ (float)cur_x, (float)row2_y + 7 }, { (float)cur_x + 18, (float)row2_y + 7 }, 3.0f, { 52, 211, 153, 255 });
-        DrawText("Regenerativa (< 0 kWh)", cur_x + 24, row2_y, 14, name_text_color_);
+        DrawText("Descida (< 0 kWh)", cur_x + 24, row2_y, 14, name_text_color_);
         cur_x += 215;
 
         DrawLineEx({ (float)cur_x, (float)row2_y + 7 }, { (float)cur_x + 18, (float)row2_y + 7 }, 3.0f, { 148, 163, 184, 255 });
@@ -233,4 +253,5 @@ namespace ev_router::ui {
         DrawLineEx({ (float)cur_x, (float)row2_y + 7 }, { (float)cur_x + 18, (float)row2_y + 7 }, 3.0f, { 248, 113, 113, 255 });
         DrawText("Subida (> 5 kWh)", cur_x + 24, row2_y, 14, name_text_color_);
     }
+
 }
