@@ -15,7 +15,7 @@ int main() {
     SetTargetFPS(60);
 
     ev_router::core::Graph graph;
-    graph.load_mountain_preset();
+    graph.load_valid_mountain_preset();
 
     int start_node_id = 0;
     int end_node_id = graph.nodes.empty() ? 0 : graph.nodes.back().id;
@@ -31,7 +31,14 @@ int main() {
     ev_router::ui::HudRenderer hud;
 
     while (!WindowShouldClose()) {
-        if (IsKeyPressed(KEY_ONE) || IsKeyPressed(KEY_KP_1)) {
+        const bool shift_down = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+
+        if (shift_down && IsKeyPressed(KEY_R)) {
+            graph.load_valid_mountain_preset();
+            start_node_id = 0;
+            end_node_id = graph.nodes.empty() ? 0 : graph.nodes.back().id;
+            route_dirty = true;
+        } else if (IsKeyPressed(KEY_ONE) || IsKeyPressed(KEY_KP_1) || IsKeyPressed(KEY_R)) {
             graph.load_mountain_preset();
             start_node_id = 0;
             end_node_id = graph.nodes.empty() ? 0 : graph.nodes.back().id;

@@ -123,12 +123,12 @@ namespace ev_router::ui {
 
     Color MapRenderer::get_edge_color(float energy_cost) const {
         if (energy_cost < 0.0f) {
-           return { 52, 211, 153, 255 };  // Verde esmeralda (destaque no escuro)
+            return { 52, 211, 153, 255 };
         }
         if (energy_cost <= 5.0f) {
-            return { 148, 163, 184, 255 }; // Cinza ardósia
+            return { 148, 163, 184, 255 };
         }
-        return { 248, 113, 113, 255 };     // Vermelho coral (subida íngreme)
+        return { 248, 113, 113, 255 };
     }
 
     const core::Node* MapRenderer::find_node_by_id(const core::Graph& graph, int id) const {
@@ -193,15 +193,15 @@ namespace ev_router::ui {
         constexpr int margin = 20;
         constexpr int box_h = 74;
         const int box_x = margin;
-        const int box_y = GetScreenHeight() - box_h - margin; 
-        const int box_w = GetScreenWidth() - margin * 2;      
+        const int box_y = GetScreenHeight() - box_h - margin;
+        const int box_w = GetScreenWidth() - margin * 2;
         constexpr int padding = 14;
 
         DrawRectangle(box_x, box_y, box_w, box_h, { 22, 27, 38, 235 });
         DrawRectangleLines(box_x, box_y, box_w, box_h, { 51, 65, 85, 255 });
 
         DrawText("EV Router Planner - Bellman-Ford", box_x + padding, box_y + 12, 16, node_border_color_);
-        const char* controls = "Clique Esq: Origem  |  Clique Dir: Destino  |  Tecla [1]: Mapa Serra  |  Tecla [2]: Ciclo Negativo";
+        const char* controls = "Clique Esq/Dir: Origem/Destino  |  [Shift+R]: Aleatorio Valido  |  [1/R]: Aleatorio Livre  |  [2]: Ciclo Negativo";
         const int controls_w = MeasureText(controls, 14);
         DrawText(controls, box_x + box_w - controls_w - padding, box_y + 13, 14, { 203, 213, 225, 255 });
 
@@ -233,4 +233,4 @@ namespace ev_router::ui {
         DrawLineEx({ (float)cur_x, (float)row2_y + 7 }, { (float)cur_x + 18, (float)row2_y + 7 }, 3.0f, { 248, 113, 113, 255 });
         DrawText("Subida (> 5 kWh)", cur_x + 24, row2_y, 14, name_text_color_);
     }
-} // namespace ev_router::ui
+}
