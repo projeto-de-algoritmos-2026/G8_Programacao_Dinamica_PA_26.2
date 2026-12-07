@@ -20,12 +20,12 @@ namespace ev_router::core {
         nodes.clear();
         edges.clear();
 
-        add_node(0, "Vale Central", 150.0f, 380.0f);
-        add_node(1, "Miradouro Norte", 430.0f, 180.0f);
-        add_node(2, "Planicie Sul", 430.0f, 580.0f);
-        add_node(3, "Pico da Serra", 740.0f, 180.0f);
-        add_node(4, "Vale Verde", 740.0f, 580.0f);
-        add_node(5, "Cidade Costeira", 1080.0f, 380.0f);
+        add_node(0, "Vale Central", 110.0f, 320.0f);
+        add_node(1, "Miradouro Norte", 340.0f, 140.0f);
+        add_node(2, "Planicie Sul", 340.0f, 510.0f);
+        add_node(3, "Pico da Serra", 600.0f, 140.0f);
+        add_node(4, "Vale Verde", 600.0f, 510.0f);
+        add_node(5, "Cidade Costeira", 840.0f, 320.0f);
 
         add_edge(0, 1, 11.0f);
         add_edge(1, 0, -4.5f);
@@ -56,11 +56,11 @@ namespace ev_router::core {
         nodes.clear();
         edges.clear();
 
-        add_node(0, "Terminal Oeste", 180.0f, 380.0f);
-        add_node(1, "Estacao Alfa", 460.0f, 200.0f);
-        add_node(2, "Estacao Beta", 780.0f, 200.0f);
-        add_node(3, "Estacao Gama", 620.0f, 540.0f);
-        add_node(4, "Terminal Leste", 1060.0f, 380.0f);
+        add_node(0, "Terminal Oeste", 120.0f, 320.0f);
+        add_node(1, "Estacao Alfa", 360.0f, 160.0f);
+        add_node(2, "Estacao Beta", 620.0f, 160.0f);
+        add_node(3, "Estacao Gama", 490.0f, 490.0f);
+        add_node(4, "Terminal Leste", 840.0f, 320.0f);
 
         add_edge(0, 1, 3.0f);
         add_edge(1, 0, 3.0f);
