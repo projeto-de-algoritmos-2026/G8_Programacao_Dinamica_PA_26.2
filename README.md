@@ -61,10 +61,10 @@ Seja $V = |N|$ o número de vértices (cidades/estações) e $E = |A|$ o número
 
 ### Complexidade Temporal: $O(V \cdot E)$
 
-1. **Inicialização ($O(V)$):** Alocação e preenchimento dos vetores de distância (`distances`) com $+\infty$ e predecessores (`parents`) com `-1`, definindo `distances[start_node] = 0`.
-2. **Relaxamento de Arestas ($O(V \cdot E)$):** O laço externo executa no máximo $V - 1$ iterações (o comprimento máximo de qualquer caminho simples em um grafo sem ciclos). Em cada iteração, todas as $E$ arestas são percorridas e relaxadas em $O(1)$. Com a otimização de parada antecipada (*early exit* via flag `updated`), o melhor caso ocorre em $\Omega(E)$, enquanto o pior caso é $\Theta(V \cdot E)$.
-3. **Detecção de Ciclos Negativos ($O(E)$):** Uma passagem adicional sobre todas as $E$ arestas verifica se alguma distância ainda pode ser reduzida na $V$-ésima iteração.
-4. **Reconstrução do Caminho e Histórico de Bateria ($O(V)$):** Percorre os ponteiros `parents` do destino até a origem e simula o nível da bateria respeitando o teto máximo (`max_battery = 50.0 kWh`).
+1. **Inicialização ( $O(V)$ ):** Alocação e preenchimento dos vetores de distância (`distances`) com $+\infty$ e predecessores (`parents`) com `-1`, definindo `distances[start_node] = 0`.
+2. **Relaxamento de Arestas ( $O(V \cdot E)$ ):** O laço externo executa no máximo $V - 1$ iterações (o comprimento máximo de qualquer caminho simples em um grafo sem ciclos). Em cada iteração, todas as $E$ arestas são percorridas e relaxadas em $O(1)$. Com a otimização de parada antecipada (*early exit* via flag `updated`), o melhor caso ocorre em $\Omega(E)$, enquanto o pior caso é $\Theta(V \cdot E)$.
+3. **Detecção de Ciclos Negativos ( $O(E)$ ):** Uma passagem adicional sobre todas as $E$ arestas verifica se alguma distância ainda pode ser reduzida na $V$-ésima iteração.
+4. **Reconstrução do Caminho e Histórico de Bateria ( $O(V)$ ):** Percorre os ponteiros `parents` do destino até a origem e simula o nível da bateria respeitando o teto máximo (`max_battery = 50.0 kWh`).
 
 Figura 2: Grafo com Ciclo Negativo
 <img width="1377" height="837" alt="image" src="https://github.com/user-attachments/assets/06d2c253-40af-40b8-b956-0ed00a478e37" />
