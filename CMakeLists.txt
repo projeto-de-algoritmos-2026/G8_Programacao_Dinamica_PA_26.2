@@ -19,6 +19,7 @@ add_executable(${PROJECT_NAME}
         src/core/graph.cpp
         src/ui/map_renderer.cpp
         src/core/bellman_ford.cpp
+        src/ui/hud_renderer.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE include)

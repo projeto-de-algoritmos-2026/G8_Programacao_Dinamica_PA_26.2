@@ -1,7 +1,9 @@
+#include <algorithm>
 #include <raylib.h>
-#include <string>
-#include "core/graph.hpp"
+#include <vector>
 #include "core/bellman_ford.hpp"
+#include "core/graph.hpp"
+#include "ui/hud_renderer.hpp"
 #include "ui/map_renderer.hpp"
 
 int main() {
@@ -13,11 +15,11 @@ int main() {
     SetTargetFPS(60);
 
     ev_router::core::Graph graph;
-    graph.load_mountain_preset();
+    graph.load_valid_mountain_preset();
 
     int start_node_id = 0;
     int end_node_id = graph.nodes.empty() ? 0 : graph.nodes.back().id;
-    constexpr float initial_battery = 30.0f; 
+    float initial_battery = 30.0f;
     constexpr float max_battery = 50.0f;
 
     auto result = ev_router::core::find_optimal_ev_route(
@@ -26,9 +28,17 @@ int main() {
     bool route_dirty = false;
 
     ev_router::ui::MapRenderer renderer;
+    ev_router::ui::HudRenderer hud;
 
     while (!WindowShouldClose()) {
-        if (IsKeyPressed(KEY_ONE) || IsKeyPressed(KEY_KP_1)) {
+        const bool shift_down = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+
+        if (shift_down && IsKeyPressed(KEY_R)) {
+            graph.load_valid_mountain_preset();
+            start_node_id = 0;
+            end_node_id = graph.nodes.empty() ? 0 : graph.nodes.back().id;
+            route_dirty = true;
+        } else if (IsKeyPressed(KEY_ONE) || IsKeyPressed(KEY_KP_1) || IsKeyPressed(KEY_R)) {
             graph.load_mountain_preset();
             start_node_id = 0;
             end_node_id = graph.nodes.empty() ? 0 : graph.nodes.back().id;
@@ -37,6 +47,14 @@ int main() {
             graph.load_negative_cycle_preset();
             start_node_id = 0;
             end_node_id = graph.nodes.empty() ? 0 : graph.nodes.back().id;
+            route_dirty = true;
+        }
+
+        if (IsKeyPressed(KEY_UP)) {
+            initial_battery = std::min(max_battery, initial_battery + 2.0f);
+            route_dirty = true;
+        } else if (IsKeyPressed(KEY_DOWN)) {
+            initial_battery = std::max(2.0f, initial_battery - 2.0f);
             route_dirty = true;
         }
 
@@ -65,34 +83,6 @@ int main() {
             route_dirty = false;
         }
 
-        std::string path_str = "Rota (" + std::to_string(start_node_id) + " -> " + std::to_string(end_node_id) + "): ";
-        if (result.has_negative_cycle) {
-            path_str += "Indefinida (Ciclo Negativo)";
-        } else if (!result.reachable || result.path.empty()) {
-            path_str += "Destino inalcancavel";
-        } else {
-            for (size_t i = 0; i < result.path.size(); ++i) {
-                path_str += std::to_string(result.path[i]);
-                if (i + 1 < result.path.size()) {
-                    path_str += " -> ";
-                }
-            }
-        }
-
-        const char* status_text = "Status Topologico: Grafo Valido (Sem ciclos negativos)";
-        Color status_color = { 52, 211, 153, 255 }; // Verde esmeralda
-
-        if (result.has_negative_cycle) {
-            status_text = "Status Topologico: CICLO NEGATIVO DETECTADO";
-            status_color = { 248, 113, 113, 255 }; // Vermelho coral
-        } else if (!result.reachable) {
-            status_text = "Status Topologico: Sem caminho disponivel entre os nos";
-            status_color = { 251, 191, 36, 255 };  // Âmbar
-        } else if (result.battery_depleted) {
-            status_text = "Alerta Energetico: BATERIA ESGOTADA NO PERCURSO!";
-            status_color = { 248, 113, 113, 255 }; // Vermelho coral
-        }
-
         BeginDrawing();
         ClearBackground({ 15, 20, 30, 255 });
 
@@ -101,29 +91,8 @@ int main() {
         renderer.render_nodes(graph, start_node_id, end_node_id);
         renderer.render_legend();
 
-        const char* header_text = "[Validacao Core - Bellman-Ford] (Tecla 1: Serra | Tecla 2: Ciclo Negativo)";
-        const int padding = 14;
-        const int hud_w = MeasureText(header_text, 14) + padding * 2;
-        const int hud_h = 100;
-        const int hud_x = GetScreenWidth() - hud_w - 20;
-        const int hud_y = 20;
-
-        DrawRectangle(hud_x, hud_y, hud_w, hud_h, { 22, 27, 38, 235 });
-        DrawRectangleLines(hud_x, hud_y, hud_w, hud_h, { 51, 65, 85, 255 });
-
-        DrawText(header_text, hud_x + padding, hud_y + 10, 14, { 96, 165, 250, 255 });
-        DrawText(
-            path_str.c_str(),
-            hud_x + padding, hud_y + 32, 15,
-            (result.has_negative_cycle || !result.reachable) ? Color{ 248, 113, 113, 255 } : GOLD
-        );
-        DrawText(
-            result.reachable
-                ? TextFormat("Custo: %.1f kWh | Bateria Final: %.1f / %.1f kWh", result.total_energy_cost, result.final_battery, max_battery)
-                : "Custo: --- | Bateria Final: ---",
-            hud_x + padding, hud_y + 54, 15, { 203, 213, 225, 255 }
-        );
-        DrawText(status_text, hud_x + padding, hud_y + 76, 15, status_color);
+        hud.render_sidebar(graph, start_node_id, end_node_id, initial_battery, max_battery, result);
+        hud.render_alerts(result, screen_width);
 
         EndDrawing();
     }

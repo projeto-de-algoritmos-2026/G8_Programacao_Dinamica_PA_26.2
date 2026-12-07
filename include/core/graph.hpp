@@ -31,6 +31,7 @@ namespace ev_router::core {
         void add_node(int id, const std::string& name, float x, float y);
         void add_edge(int from, int to, float energy_cost);
         void load_mountain_preset();
+        void load_valid_mountain_preset();
         void load_negative_cycle_preset();
     };
 
